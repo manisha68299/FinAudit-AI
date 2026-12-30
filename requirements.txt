@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+python-multipart
+google-genai>=2.3.0
+sqlalchemy[asyncio]
+asyncpg
+python-dotenv
+pypdf
+alembic
+pytest
+httpx
+
+streamlit
+requests
+pandas
+plotly
+fpdf2

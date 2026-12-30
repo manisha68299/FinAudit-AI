@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit Desk</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.6 Georgia, serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  button, input { font: inherit; margin: .25rem .25rem .25rem 0; }
+  pre { white-space: pre-wrap; border-top: 3px double; padding-top: 1rem; }
+</style>
+<h1>Audit Desk</h1>
+<p>Upload the older quarter, then the newer one. Then analyze and write the memo.</p>
+<input type="file" id="file" accept=".csv,.pdf,.json">
+<button onclick="upload()">Upload</button><br>
+<input id="period" value="2024-Q4" aria-label="Period">
+<button onclick="run('analyze')">Analyze</button>
+<button onclick="run('memo')">Generate memo</button>
+<pre id="out"></pre>
+<script>
+const out = document.getElementById("out");
+
+async function upload() {
+  const file = document.getElementById("file").files[0];
+  if (!file) { out.textContent = "Choose a file first."; return; }
+  const form = new FormData();
+  form.append("file", file);
+  out.textContent = "Reading the file...";
+  const res = await fetch("/upload", { method: "POST", body: form });
+  out.textContent = await res.text();
+}
+
+// EventSource only supports GET, so we read the POST stream ourselves
+async function run(action) {
+  const period = document.getElementById("period").value.trim();
+  out.textContent = "";
+  const res = await fetch(`/${action}/${period}`, { method: "POST" });
+  if (!res.ok) { out.textContent = await res.text(); return; }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split("\n\n");
+    buffer = events.pop();               // last piece may be incomplete
+    for (const event of events) {
+      const data = JSON.parse(event.slice(6));   // remove "data: "
+      if (data.text) out.textContent += data.text;
+      if (data.error) out.textContent += "\nError: " + data.error;
+      if (data.saved) out.textContent += "\n\nMemo saved to the database.";
+    }
+  }
+}
+</script>
