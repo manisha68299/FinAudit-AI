@@ -318,7 +318,7 @@ elif page == "AI Explanation":
     state.setdefault("explain", {})
     password = os.getenv("DEMO_PASSWORD")
     if password and not state.get("ok"):
-        if st.text_input("Demo password", type="ChooseAStrongOne") == password:
+        if st.text_input("Demo password", type="password") == password:
             state.ok = True
             st.rerun()
         st.stop()
